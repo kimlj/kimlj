@@ -1,6 +1,7 @@
 """The profile cards: a banner, one card per project, and the merged-upstream lanes.
 
-Each card is drawn four ways: light and dark, and wide (846px, the README column)
+Each card is drawn four ways: light and dark, and wide (1040px, shown at the
+README column's 846)
 or small (480px, stacked, for phones). A project card's right side shows how that
 system works; the records, boards and shifts in the drawings are examples.
 """
@@ -12,7 +13,7 @@ from draw import Canvas, width, wrap
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
-WIDE, SMALL = 846, 480
+WIDE, SMALL = 1040, 480
 ART_W, ART_H = 440, 248
 
 
@@ -218,9 +219,8 @@ def place(c, draw, x, y):
 
 
 def facts(c, x, y, items, small):
-    """Stacked beside the art, or side by side above it on a phone."""
     for i, (value, label) in enumerate(items):
-        fx, fy = (x + i * 220, y) if small else (x, y + i * 80)
+        fx, fy = x + i * (220 if small else 250), y
         c.text(fx, fy, value, "serif", 42)
         c.text(fx, fy + 22, label, "sans", 15 if not small else 14, "muted")
 
@@ -237,39 +237,11 @@ def project(key, theme, small):
         place(c, p["art"], 20, 184)
         w, h = SMALL, 184 + ART_H + 24
     else:
-        facts(c, x, 166, p["facts"], False)
+        facts(c, x, 236, p["facts"], False)
         place(c, p["art"], WIDE - ART_W - 28, 28)
         w, h = WIDE, 28 + ART_H + 28
     frame(c, w, h)
     return c.svg(w, h, p["label"])
-
-
-def portrait(c, x, y, size, cols=74):
-    """The kimlj.dev headshot as a halftone: one dot per cell, sized by tone."""
-    from PIL import Image
-    im = Image.open(Path(__file__).parent / "portrait.webp").convert("RGBA")
-    im = im.crop((56, 8, 472, 424)).resize((cols, cols), Image.LANCZOS)
-    step, tiers = size / cols, {}
-    for j in range(cols):
-        for i in range(cols):
-            r, g, b, a = im.getpixel((i, j))
-            if a < 120:
-                continue
-            lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255
-            tone = 0.13 + 0.87 * lum ** 0.9 if c.theme == "dark" else 0.10 + 0.90 * (1 - lum) ** 0.9
-            tiers.setdefault(max(1, round(tone * 9)), []).append(
-                f"M{(i + .5) * step:.1f} {(j + .5) * step:.1f}h0")
-    c.defs.append(f'<linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" '
-                  f'x2="{size * .5:.0f}" y2="{size}"><stop stop-color="{c.t["accent"]}"/>'
-                  f'<stop offset="1" stop-color="{c.t["accent2"]}"/></linearGradient>')
-    # Drawn top to bottom once, then left alone.
-    c.defs.append(f'<clipPath id="wipe"><rect class="wipe" width="{size}" height="{size}"/></clipPath>')
-    c.css["wipe"] = ("@keyframes wipe{from{transform:scaleY(0)}}"
-                     ".wipe{animation:wipe 1.8s cubic-bezier(.3,.1,.2,1) both}")
-    dots = "".join(f'<path d="{"".join(d)}" stroke-width="{step * 1.02 * k / 9:.2f}"/>'
-                   for k, d in sorted(tiers.items()))
-    c.add(f'<g transform="translate({x} {y})" clip-path="url(#wipe)" stroke="url(#ink)" '
-          f'stroke-linecap="round" fill="none">{dots}</g>')
 
 
 # EWD498, "How do we tell truths that might hurt?", 1975
@@ -282,36 +254,21 @@ def banner(data, theme, small):
     stats = [(f"{data['commits']:,}", "commits this past year"),
              (str(merged), "pull requests merged upstream"),
              ("3", "years of professional work")]
+    quote = f"\u201c{QUOTE}\u201d"
     if small:
-        portrait(c, 130, 16, 220, 62)
-        c.path("M0 236H480", "border", 1)
-        c.text(20, 290, "Kim Julongbayan", "serif", 50)
-        y = 322
-        for line in wrap(f"\u201c{QUOTE}\u201d", "sans", 19, 440):
-            c.text(20, y, line, "sans", 19)
-            y += 26
-        c.text(20, y, QUOTE_BY, "mono", 14, "muted")
-        y += 60
-        for i, (value, label) in enumerate(stats):
-            x = 20 + i * 152
-            c.text(x, y, value, "serif", 38, "accent")
-            for k, line in enumerate(wrap(label, "sans", 14, 128)):
-                c.text(x, y + 22 + k * 18, line, "sans", 14, "muted")
-        w, h = SMALL, y + 62
+        c.text(20, 62, "Kim Julongbayan", "serif", 50)
+        c.text(20, 96, quote, "sans", 19)
+        c.text(20, 122, QUOTE_BY, "mono", 14, "muted")
+        x, y, step, w, h = 20, 186, 152, SMALL, 246
     else:
-        portrait(c, 520, 26, 300)
-        c.text(32, 98, "Kim Julongbayan", "serif", 66)
-        y = 138
-        for line in wrap(f"\u201c{QUOTE}\u201d", "sans", 20, 450):
-            c.text(34, y, line, "sans", 20)
-            y += 27
-        c.text(34, y, QUOTE_BY, "mono", 14, "muted")
-        for i, (value, label) in enumerate(stats):
-            x = 34 + i * 158
-            c.text(x, 246, value, "serif", 42, "accent")
-            for k, line in enumerate(wrap(label, "sans", 14.5, 130)):
-                c.text(x, 270 + k * 19, line, "sans", 14.5, "muted")
-        w, h = WIDE, 326
+        c.text(32, 76, "Kim Julongbayan", "serif", 56)
+        c.text(34, 112, quote, "sans", 19)
+        c.text(34, 138, QUOTE_BY, "mono", 14, "muted")
+        x, y, step, w, h = 572, 84, 152, WIDE, 168
+    for i, (value, label) in enumerate(stats):
+        c.text(x + i * step, y, value, "serif", 40, "accent")
+        for k, line in enumerate(wrap(label, "sans", 14, 128)):
+            c.text(x + i * step, y + 23 + k * 18, line, "sans", 14, "muted")
     frame(c, w, h)
     return c.svg(w, h, f"Kim Julongbayan. \u201c{QUOTE}\u201d {QUOTE_BY}. " + ". ".join(f"{v} {n}" for v, n in stats) + ".")
 
