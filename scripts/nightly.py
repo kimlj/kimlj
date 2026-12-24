@@ -59,7 +59,7 @@ def main() -> int:
         readme.update(profile)
         cmd = codeburn_command()
         write_cards(load(argparse.Namespace(codeburn=cmd, json=None)))
-        run("git", "add", "assets", "data", "README.md")
+        run("git", "add", "cards", "data", "README.md")
         if run("git", "diff", "--cached", "--quiet", check=False).returncode == 0:
             log(f"no change ({cmd})")
             return 0

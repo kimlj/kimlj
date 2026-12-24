@@ -1,9 +1,8 @@
 """The profile cards: a banner, one card per project, and the merged-upstream lanes.
 
-Each card is drawn four ways: light and dark, and wide (1040px, shown at the
-README column's 846)
-or small (480px, stacked, for phones). A project card's right side shows how that
-system works; the records, boards and shifts in the drawings are examples.
+Each card is drawn four ways: light and dark, and wide (1180px, shown at the
+README column's 846) or small (480px, stacked, for phones). A project card's right
+side shows how that system works; the records, boards and shifts are examples.
 """
 
 import datetime as dt
@@ -12,8 +11,8 @@ from pathlib import Path
 from draw import Canvas, width, wrap
 
 ROOT = Path(__file__).resolve().parent.parent
-ASSETS = ROOT / "assets"
-WIDE, SMALL = 1040, 480
+ASSETS = ROOT / "cards"
+WIDE, SMALL = 1180, 480
 ART_W, ART_H = 440, 248
 
 
@@ -30,16 +29,16 @@ def art_ledger(c):
     ]
     c.rect(0, 0, 440, 190, 10, "panel", "border")
     c.text(18, 27, "time records", "monob", 13)
-    c.text(422, 27, "append only", "mono", 13, "muted", "end")
+    c.text(422, 27, "append only", "mono", 14, "muted", "end")
     c.path("M0 42H440", "border", 1)
     for i, (at, what, tag, color, t0) in enumerate(rows):
         y = 67 + i * 35
         cls = c.enter(t0, loop, "rise")
         c.text(18, y, at, "mono", 14, "muted", cls=cls)
         c.text(116, y, what, "sans", 15, cls=cls)
-        w = width(tag, "sansb", 13) + 40
+        w = width(tag, "sansb", 14) + 40
         c.rect(422 - w, y - 17, w, 25, 12.5, "none", color, cls=cls)
-        c.text(410, y, tag, "sansb", 13, color, "end", cls=cls)
+        c.text(410, y, tag, "sansb", 14, color, "end", cls=cls)
         if color == "amber":
             c.circle(422 - w + 15, y - 4.5, 3.5, color, cls=cls)
         else:
@@ -84,14 +83,14 @@ def art_board(c):
                     c.rect(x, y, s, s, 2.5, fills.get(m, "tile"),
                            cls=c.enter(start + r * 1.25, loop, "flip"))
         done = c.enter(start + len(marks) * 1.25, loop)
-        c.text(x0, y0 + 115, note, "sansb", 12, "green" if "solved" in note else "muted", cls=done)
+        c.text(x0, y0 + 115, note, "sansb", 14, "green" if "solved" in note else "muted", cls=done)
 
 
 def art_loop(c):
     """Build, check, review, send back, then a person approves."""
     loop = 10
     nodes = [("Build", "one agent", "blue"), ("Check", "tests, no AI", "cyan"),
-             ("Review", "second agent", "violet"), ("Approve", "me", "green")]
+             ("Review", "2nd agent", "violet"), ("Approve", "me", "green")]
     w, gap, top = 95, 20, 78
     c.path("M260 78C260 18 48 18 48 78", "amber", 1.5, dash="4 5")
     c.path("M43 72l5 7l5-7", "amber")
@@ -103,7 +102,7 @@ def art_loop(c):
             c.arrow(x + w + gap - 3, top + 31)
         c.rect(x, top, w, 62, 10, "panel", color, sw=1.5)
         c.text(x + w / 2, top + 28, name, "sansb", 17, "text", "middle")
-        c.text(x + w / 2, top + 48, sub, "sans", 13, "muted", "middle")
+        c.text(x + w / 2, top + 48, sub, "sans", 14, "muted", "middle")
     # Two passes: the first review finds something, the second is clean.
     c.traveller("M48 78H260C260 18 48 18 48 78H392", 6, "amber" if c.theme == "light" else "accent",
                 loop, (0, .04, .28, .5, .8, .86, 1), (0, 0, .235, .62, 1, 1, 1),
@@ -139,12 +138,12 @@ def art_funnel(c):
                         (0, .05, .35, .5, .56, 1), (0, .03, .6, 1, 1, 1), (0, 1, 1, .9, 0, 0), phase)
     c.rect(168, 16, 58, 192, 10, "panel", "green", sw=1.5)
     c.text(197, 106, "rules", "sansb", 16, "text", "middle")
-    c.text(197, 126, "no AI", "sans", 13, "muted", "middle")
+    c.text(197, 126, "no AI", "sans", 14, "muted", "middle")
     c.text(197, 240, "misfits dropped", "sans", 14, "muted", "middle")
     for x, name, sub in ((244, "extract", "AI reads it"), (346, "score", "vs resume")):
         c.rect(x, 82, 84, 60, 10, "bg", "line", sw=1.5)
         c.text(x + 42, 109, name, "sansb", 16, "text", "middle")
-        c.text(x + 42, 128, sub, "sans", 13, "muted", "middle")
+        c.text(x + 42, 128, sub, "sans", 14, "muted", "middle")
     c.arrow(342, 112)
     c.rect(298, 164, 142, 44, 10, "bg", "green", sw=1.5)
     c.text(369, 191, "Telegram alert", "sansb", 15, "text", "middle")
@@ -158,7 +157,7 @@ def art_shifts(c):
             ("US federal law", 0)]
     x0, w = 122, 220
     c.text(0, 14, "same nine-hour shift", "monob", 13)
-    c.text(440, 14, "break owed", "mono", 13, "muted", "end")
+    c.text(440, 14, "break owed", "mono", 14, "muted", "end")
     for i, (place, mins) in enumerate(rows):
         y = 32 + i * 43
         c.text(0, y + 20, place, "sans", 15)
@@ -219,27 +218,28 @@ def place(c, draw, x, y):
 
 
 def facts(c, x, y, items, small):
+    """Side by side above the art on a phone, stacked in their own column otherwise."""
     for i, (value, label) in enumerate(items):
-        fx, fy = x + i * (220 if small else 250), y
+        fx, fy = (x + i * 220, y) if small else (x, y + i * 98)
         c.text(fx, fy, value, "serif", 42)
-        c.text(fx, fy + 22, label, "sans", 15 if not small else 14, "muted")
+        c.text(fx, fy + 23, label, "sans", 14 if small else 16, "muted")
 
 
 def project(key, theme, small):
     p, c = PROJECTS[key], Canvas(theme)
     x = 20 if small else 32
-    c.text(x, 50 if small else 62, p["name"], "serif", 38)
-    y = 78 if small else 92
+    c.text(x, 50 if small else 72, p["name"], "serif", 38 if small else 42)
+    y = 78 if small else 102
     c.circle(x + 5, y - 5, 4.5, p["color"])
-    c.text(x + 18, y, p["status"], "mono", 14, "muted")
+    c.text(x + 18, y, p["status"], "mono", 14 if small else 15, "muted")
     if small:
         facts(c, x, 132, p["facts"], True)
         place(c, p["art"], 20, 184)
         w, h = SMALL, 184 + ART_H + 24
     else:
-        facts(c, x, 236, p["facts"], False)
-        place(c, p["art"], WIDE - ART_W - 28, 28)
-        w, h = WIDE, 28 + ART_H + 28
+        facts(c, 400, 72, p["facts"], False)
+        place(c, p["art"], WIDE - ART_W - 28, 18)
+        w, h = WIDE, 18 + ART_H + 18
     frame(c, w, h)
     return c.svg(w, h, p["label"])
 
@@ -261,10 +261,10 @@ def banner(data, theme, small):
         c.text(20, 122, QUOTE_BY, "mono", 14, "muted")
         x, y, step, w, h = 20, 186, 152, SMALL, 246
     else:
-        c.text(32, 76, "Kim Julongbayan", "serif", 56)
-        c.text(34, 112, quote, "sans", 19)
-        c.text(34, 138, QUOTE_BY, "mono", 14, "muted")
-        x, y, step, w, h = 572, 84, 152, WIDE, 168
+        c.text(32, 72, "Kim Julongbayan", "serif", 56)
+        c.text(34, 106, quote, "sans", 20)
+        c.text(34, 132, QUOTE_BY, "mono", 15, "muted")
+        x, y, step, w, h = 712, 74, 152, WIDE, 156
     for i, (value, label) in enumerate(stats):
         c.text(x + i * step, y, value, "serif", 40, "accent")
         for k, line in enumerate(wrap(label, "sans", 14, 128)):
@@ -296,8 +296,8 @@ def upstream(data, theme, small):
     end = max(days) + dt.timedelta(days=21)
     span = (end - first).days
     colors = ["accent", "violet", "amber", "cyan", "green", "blue"]
-    lane = 104 if small else 84
-    y = 78 if small else 60
+    lane = 104 if small else 68
+    y = 78 if small else 52
     for n, (repo, count, prs) in enumerate(groups):
         color = colors[n % len(colors)]
         owner, name = repo.split("/")
@@ -306,7 +306,7 @@ def upstream(data, theme, small):
             c.text(x1, y - 34, f"{stars(count)} stars", "mono", 14, "muted", "end")
         else:
             c.text(32, y + 2, name, "sansb", 19)
-            c.text(32, y + 22, f"{stars(count)} stars", "mono", 13, "muted")
+            c.text(32, y + 22, f"{stars(count)} stars", "mono", 14, "muted")
         c.path(f"M{x0} {y}H{x1}", "line", 2)
         # Merges on one day share a node, with one branch each.
         by_day, edge = {}, x0 - 1
@@ -321,20 +321,20 @@ def upstream(data, theme, small):
                        f"{at:.0f} {y}", color, 2)
             c.circle(at, y, 6, color)
             label = " ".join(f"#{n}" for n in numbers)
-            half = width(label, "mono", 13) / 2
+            half = width(label, "mono", 14) / 2
             mid = min(max(at, x0 + half), x1 - half)
             clear = mid - half > edge + 8      # else tuck it under the lane
-            c.text(mid, y - 13 if clear else y + 42, label, "mono", 13, "text", "middle")
+            c.text(mid, y - 13 if clear else y + 42, label, "mono", 14, "text", "middle")
             edge = mid + half if clear else edge
         y += lane
-    y -= lane - 44
+    y -= lane - (44 if small else 36)
     month = first
     while month <= end:
         x = x0 + 46 + (x1 - x0 - 60) * (month - first).days / span
         if x < x1 - 20:
-            c.text(x, y + 14, month.strftime("%b"), "mono", 13, "muted", "middle")
+            c.text(x, y + 14, month.strftime("%b"), "mono", 14, "muted", "middle")
         month = (month + dt.timedelta(days=32)).replace(day=1)
-    h = y + 34
+    h = y + (34 if small else 30)
     frame(c, w, h)
     return c.svg(w, h, "Merged pull requests by project: " + "; ".join(
         f"{r}, {stars(s)} stars, " + ", ".join(f"#{p['number']}" for p in ps) for r, s, ps in groups))

@@ -56,19 +56,19 @@ def card(d: dict, theme: str, small: bool) -> str:
         shares.append(("other", rest))
     tools = sorted(d["tools"], key=lambda x: x["calls"], reverse=True)[:6]
 
-    c.text(pad, 50, d["period"], "serif", 32)
+    c.text(pad, 50 if small else 46, d["period"], "serif", 32)
     cost = f"${o['cost']:,.0f} at API list prices"
-    y = 76 if small else 50
+    y = 76 if small else 46
     c.text(pad if small else w - pad, y, cost, "mono", 14, "muted", "start" if small else "end")
 
-    y += 56
+    y += 56 if small else 52
     per = 2 if small else 4
     col = (w - 2 * pad) / per
     for i, (value, label) in enumerate(stats):
         x, sy = pad + (i % per) * col, y + (i // per) * 74
         c.text(x, sy, value, "serif", 42, "accent")
         c.text(x, sy + 21, label, "sans", 15, "muted")
-    y += ((len(stats) - 1) // per) * 74 + 62
+    y += ((len(stats) - 1) // per) * 74 + (62 if small else 54)
 
     c.text(pad, y, "share of model calls", "sans", 15, "muted")
     y += 14
@@ -91,16 +91,16 @@ def card(d: dict, theme: str, small: bool) -> str:
         c.text(x + 17, y, label, "sans", 15)
         x += lw + 20
 
-    y += 38
+    y += 38 if small else 34
     c.text(pad, y, "top tools, by calls", "sans", 15, "muted")
     y += 26
-    per = 2 if small else 3
+    per = 2 if small else 6  # one row when there is room
     col = (w - 2 * pad) / per
     for i, tool in enumerate(tools):
         x, ty = pad + (i % per) * col, y + (i // per) * 25
         c.text(x, ty, tool["name"], "mono", 14)
-        c.text(x + col - 28, ty, f"{tool['calls']:,}", "mono", 14, "muted", "end")
-    h = y + ((len(tools) - 1) // per) * 25 + 28
+        c.text(x + col - (28 if small else 26), ty, f"{tool['calls']:,}", "mono", 14, "muted", "end")
+    h = y + ((len(tools) - 1) // per) * 25 + (28 if small else 22)
     frame(c, w, h)
     return c.svg(w, h, f"codeburn usage for {d['period']}: "
                  + ", ".join(f"{v} {n}" for v, n in stats) + f", {cost}. "
