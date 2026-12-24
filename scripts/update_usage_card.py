@@ -1,4 +1,4 @@
-"""Render this month's codeburn usage as two SVG cards (light and dark).
+"""Render this month's codeburn usage as SVG cards (light and dark, wide and small).
 
 codeburn reads local session files, so this runs on Kim's machine, not in
 GitHub Actions. Usage:
@@ -14,19 +14,10 @@ import shlex
 import subprocess
 import sys
 from pathlib import Path
-from xml.sax.saxutils import escape
 
-ROOT = Path(__file__).resolve().parent.parent
+from cards import ASSETS, ROOT, SMALL, WIDE, frame
+from draw import Canvas, width
 
-# kimlj.dev's own tokens, so the card matches the site.
-THEMES = {
-    "light": {"bg": "#ffffff", "border": "#e4e4e0", "text": "#18181b",
-              "muted": "#6b6b66", "accent": "#0891b2", "track": "#f0f0ee"},
-    "dark": {"bg": "#111113", "border": "#27272a", "text": "#f4f4f5",
-             "muted": "#8a8a93", "accent": "#c8ff00", "track": "#1c1c1f"},
-}
-MONO = "ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace"
-W, PAD = 780, 28
 # The nightly task runs under pythonw; without this every child opens a console.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -49,89 +40,81 @@ def short(n: float) -> str:
     return f"{n:,.0f}"
 
 
-def text(x, y, s, fill, size=13, weight=400, anchor="start"):
-    return (f'<text x="{x}" y="{y}" fill="{fill}" font-size="{size}" '
-            f'font-weight="{weight}" text-anchor="{anchor}">{escape(str(s))}</text>')
-
-
-def card(d: dict, t: dict) -> str:
-    o = d["overview"]
-    tok = o["tokens"]
-    total_tokens = tok["input"] + tok["output"] + tok["cacheRead"] + tok["cacheWrite"]
-    stats = [
-        ("sessions", f"{o['sessions']:,}"),
-        ("model calls", f"{o['calls']:,}"),
-        ("tokens", short(total_tokens)),
-        ("cache hit", f"{o['cacheHitPercent']}%"),
-    ]
+def card(d: dict, theme: str, small: bool) -> str:
+    c, w, pad = Canvas(theme), SMALL if small else WIDE, 20 if small else 32
+    o, tok = d["overview"], d["overview"]["tokens"]
+    total = tok["input"] + tok["output"] + tok["cacheRead"] + tok["cacheWrite"]
+    stats = [(f"{o['sessions']:,}", "sessions"), (f"{o['calls']:,}", "model calls"),
+             (short(total), "tokens"), (f"{o['cacheHitPercent']}%", "cache hit")]
 
     # Share of model calls: top four by calls, the rest folded into "other".
     models = sorted(d["models"], key=lambda m: m["calls"], reverse=True)
     calls = sum(m["calls"] for m in models) or 1
     shares = [(m["name"], m["calls"]) for m in models[:4]]
-    rest = calls - sum(c for _, c in shares)
+    rest = calls - sum(n for _, n in shares)
     if rest > 0:
         shares.append(("other", rest))
-
     tools = sorted(d["tools"], key=lambda x: x["calls"], reverse=True)[:6]
 
-    out, y = [], 44
-    out.append(text(PAD, y, f"codeburn  {d['period']}", t["text"], 15, 700))
-    out.append(text(W - PAD, y, f"${o['cost']:,.0f} at API list prices", t["muted"], 12,
-                    anchor="end"))
+    c.text(pad, 50, d["period"], "serif", 32)
+    cost = f"${o['cost']:,.0f} at API list prices"
+    y = 76 if small else 50
+    c.text(pad if small else w - pad, y, cost, "mono", 14, "muted", "start" if small else "end")
 
-    y += 40
-    col = (W - 2 * PAD) / len(stats)
-    for i, (label, value) in enumerate(stats):
-        x = PAD + i * col
-        out.append(text(x, y, value, t["accent"], 24, 700))
-        out.append(text(x, y + 20, label, t["muted"], 12))
+    y += 56
+    per = 2 if small else 4
+    col = (w - 2 * pad) / per
+    for i, (value, label) in enumerate(stats):
+        x, sy = pad + (i % per) * col, y + (i // per) * 74
+        c.text(x, sy, value, "serif", 42, "accent")
+        c.text(x, sy + 21, label, "sans", 15, "muted")
+    y += ((len(stats) - 1) // per) * 74 + 62
 
-    y += 54
-    out.append(text(PAD, y, "share of model calls", t["muted"], 12))
+    c.text(pad, y, "share of model calls", "sans", 15, "muted")
     y += 14
-    bar_w, x = W - 2 * PAD, PAD
-    out.append(f'<rect x="{PAD}" y="{y}" width="{bar_w}" height="10" rx="5" fill="{t["track"]}"/>')
-    opacities = [1, 0.7, 0.5, 0.35, 0.2]
-    for i, (_, c) in enumerate(shares):
-        w = bar_w * c / calls
-        out.append(f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="10" '
-                   f'fill="{t["accent"]}" fill-opacity="{opacities[i]}"/>')
-        x += w
-    y += 30
-    x = PAD
-    for i, (name, c) in enumerate(shares):
-        label = f"{name} {100 * c / calls:.0f}%"
-        out.append(f'<rect x="{x}" y="{y - 9}" width="9" height="9" rx="2" '
-                   f'fill="{t["accent"]}" fill-opacity="{opacities[i]}"/>')
-        out.append(text(x + 15, y, label, t["text"], 12))
-        x += 15 + len(label) * 7.4 + 18
+    x, bar = pad, w - 2 * pad
+    fades = [1, 0.7, 0.5, 0.35, 0.2]
+    c.rect(pad, y, bar, 12, 3, "track")
+    for fade, (_, n) in zip(fades, shares):
+        c.add(f'<rect x="{x:.1f}" y="{y}" width="{bar * n / calls:.1f}" height="12" '
+              f'fill="{c.t["accent"]}" fill-opacity="{fade}"/>')
+        x += bar * n / calls
+    y += 36
+    x = pad
+    for fade, (name, n) in zip(fades, shares):
+        label = f"{name} {100 * n / calls:.0f}%"
+        lw = width(label, "sans", 15) + 18
+        if x + lw > w - pad:
+            x, y = pad, y + 24
+        c.add(f'<rect x="{x:.1f}" y="{y - 10}" width="10" height="10" rx="2" '
+              f'fill="{c.t["accent"]}" fill-opacity="{fade}"/>')
+        c.text(x + 17, y, label, "sans", 15)
+        x += lw + 20
 
-    y += 34
-    out.append(text(PAD, y, "top tools", t["muted"], 12))
-    y += 22
-    col = (W - 2 * PAD) / 3
+    y += 38
+    c.text(pad, y, "top tools, by calls", "sans", 15, "muted")
+    y += 26
+    per = 2 if small else 3
+    col = (w - 2 * pad) / per
     for i, tool in enumerate(tools):
-        cx, cy = PAD + (i % 3) * col, y + (i // 3) * 22
-        out.append(text(cx, cy, tool["name"], t["text"], 13))
-        out.append(text(cx + col - 24, cy, f"{tool['calls']:,}", t["muted"], 13, anchor="end"))
-
-    h = y + 22 * ((len(tools) + 2) // 3) + 14
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{h}" '
-            f'viewBox="0 0 {W} {h}" font-family="{MONO}" role="img" '
-            f'aria-label="codeburn usage for {escape(d["period"])}">'
-            f'<rect x="0.5" y="0.5" width="{W - 1}" height="{h - 1}" rx="12" '
-            f'fill="{t["bg"]}" stroke="{t["border"]}"/>' + "".join(out) + "</svg>\n")
+        x, ty = pad + (i % per) * col, y + (i // per) * 25
+        c.text(x, ty, tool["name"], "mono", 14)
+        c.text(x + col - 28, ty, f"{tool['calls']:,}", "mono", 14, "muted", "end")
+    h = y + ((len(tools) - 1) // per) * 25 + 28
+    frame(c, w, h)
+    return c.svg(w, h, f"codeburn usage for {d['period']}: "
+                 + ", ".join(f"{v} {n}" for v, n in stats) + f", {cost}. "
+                 + ", ".join(f"{n} {100 * k / calls:.0f}%" for n, k in shares))
 
 
 def write_cards(data: dict) -> None:
-    assets = ROOT / "assets"
-    assets.mkdir(exist_ok=True)
-    for name, theme in THEMES.items():
-        path = assets / f"usage-{name}.svg"
-        path.write_text(card(data, theme), encoding="utf-8")
-        if sys.stdout:  # None under pythonw
-            print(f"wrote {path}")
+    ASSETS.mkdir(exist_ok=True)
+    for theme in ("light", "dark"):
+        for small in (False, True):
+            path = ASSETS / f"usage-{theme}{'-small' if small else ''}.svg"
+            path.write_text(card(data, theme, small), encoding="utf-8", newline="\n")
+            if sys.stdout:  # None under pythonw
+                print(f"wrote {path}")
 
 
 def main():

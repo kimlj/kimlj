@@ -1,4 +1,4 @@
-"""Nightly: redraw the usage card, commit it if it changed, push.
+"""Nightly: redraw the cards and the merged-upstream list, commit if changed, push.
 
 Run by the Windows scheduled task "kimlj profile usage card" under pythonw, so
 nothing it starts may open a window. Everything goes to nightly.log (ignored).
@@ -12,6 +12,9 @@ import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cards  # noqa: E402
+import github_data  # noqa: E402
+import readme  # noqa: E402
 from update_usage_card import NO_WINDOW, ROOT, load, write_cards  # noqa: E402
 
 LOG = ROOT / "nightly.log"
@@ -51,13 +54,16 @@ def main() -> int:
     ap.add_argument("--no-push", action="store_true")
     args = ap.parse_args()
     try:
+        profile = github_data.load(log)
+        cards.write_all(profile)
+        readme.update(profile)
         cmd = codeburn_command()
         write_cards(load(argparse.Namespace(codeburn=cmd, json=None)))
-        run("git", "add", "assets")
+        run("git", "add", "assets", "data", "README.md")
         if run("git", "diff", "--cached", "--quiet", check=False).returncode == 0:
             log(f"no change ({cmd})")
             return 0
-        run("git", "commit", "-q", "-m", f"Update usage card {dt.date.today()}")
+        run("git", "commit", "-q", "-m", f"Update profile cards {dt.date.today()}")
         has_remote = bool(run("git", "remote").stdout.strip())
         pushed = not args.no_push and has_remote
         if pushed:

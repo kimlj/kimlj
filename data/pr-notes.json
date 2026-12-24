@@ -1,0 +1,8 @@
+{
+  "mastra-ai/mastra#19906": "Honor `Retry-After` when an agent retries a model call",
+  "recharts/recharts#7570": "`XAxis height=\"auto\"`, sized to its tick labels",
+  "recharts/recharts#7565": "Fix \"Maximum update depth exceeded\" when scrubbing fast",
+  "recharts/recharts#7566": "`connectNulls` across stacked points where every series is null",
+  "recharts/recharts#7798": "Website example for `height=\"auto\"`",
+  "getagentseal/codeburn#1791": "Keep every parallel tool call of a streamed Claude message"
+}

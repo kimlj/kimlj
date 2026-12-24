@@ -1,0 +1,53 @@
+{
+  "commits": 3442,
+  "merged": [
+    {
+      "repo": "getagentseal/codeburn",
+      "stars": 12171,
+      "number": 1791,
+      "title": "Keep every parallel tool call of a streamed Claude message",
+      "url": "https://github.com/getagentseal/codeburn/pull/1791",
+      "merged": "2026-10-27"
+    },
+    {
+      "repo": "recharts/recharts",
+      "stars": 27958,
+      "number": 7798,
+      "title": "docs(XAxis): add a website example for height=\"auto\"",
+      "url": "https://github.com/recharts/recharts/pull/7798",
+      "merged": "2026-09-13"
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "stars": 30360,
+      "number": 19906,
+      "title": "fix(core): honor Retry-After on agent model-call retries",
+      "url": "https://github.com/mastra-ai/mastra/pull/19906",
+      "merged": "2026-08-05"
+    },
+    {
+      "repo": "recharts/recharts",
+      "stars": 27958,
+      "number": 7570,
+      "title": "feat(XAxis): support height=\"auto\" to size the axis to its tick labels",
+      "url": "https://github.com/recharts/recharts/pull/7570",
+      "merged": "2026-07-20"
+    },
+    {
+      "repo": "recharts/recharts",
+      "stars": 27958,
+      "number": 7566,
+      "title": "fix(Area): connectNulls connects across stacked points where every series is null",
+      "url": "https://github.com/recharts/recharts/pull/7566",
+      "merged": "2026-07-20"
+    },
+    {
+      "repo": "recharts/recharts",
+      "stars": 27958,
+      "number": 7565,
+      "title": "fix(CartesianAxis): skip renderedTicks dispatch when tick values are unchanged",
+      "url": "https://github.com/recharts/recharts/pull/7565",
+      "merged": "2026-07-20"
+    }
+  ]
+}
