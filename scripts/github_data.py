@@ -16,6 +16,8 @@ LOGIN = "kimlj"
 MIN_STARS = 1000          # "upstream" means a project a reader has heard of
 SKIP_PREFIX = "Private working context"  # notes repos committed to by a sync job
 
+LEVELS = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"]
+
 QUERY = """{
   user(login: "%s") {
     contributionsCollection {
@@ -23,6 +25,7 @@ QUERY = """{
         repository { nameWithOwner description }
         contributions { totalCount }
       }
+      contributionCalendar { weeks { contributionDays { weekday contributionCount contributionLevel } } }
     }
     pullRequests(states: MERGED, first: 100, orderBy: {field: CREATED_AT, direction: DESC}) {
       nodes { number title url mergedAt repository { nameWithOwner stargazerCount owner { login } } }
@@ -44,7 +47,18 @@ def parse(raw: dict) -> dict:
         for p in user["pullRequests"]["nodes"]
         if p["repository"]["owner"]["login"] != LOGIN
         and p["repository"]["stargazerCount"] >= MIN_STARS]
-    return {"commits": commits, "merged": merged}
+    # One list per week, Sunday first: [[weekday, level 0-4, count], ...]
+    weeks = [[[d["weekday"], LEVELS.index(d["contributionLevel"]), d["contributionCount"]]
+              for d in w["contributionDays"]]
+             for w in user["contributionsCollection"]["contributionCalendar"]["weeks"]]
+    return {"commits": commits, "merged": merged, "weeks": weeks}
+
+
+def dump(data: dict) -> str:
+    """Indented, but with each week of the calendar on one line."""
+    rest = json.dumps({k: v for k, v in data.items() if k != "weeks"}, indent=2, ensure_ascii=False)
+    weeks = ",\n    ".join(json.dumps(w) for w in data["weeks"])
+    return f'{rest[:-2]},\n  "weeks": [\n    {weeks}\n  ]\n}}\n'
 
 
 def load(log=print) -> dict:
@@ -65,7 +79,7 @@ def load(log=print) -> dict:
         log(f"GitHub data kept from the last run: {e}")
         return old
     CACHE.parent.mkdir(exist_ok=True)
-    CACHE.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8",
+    CACHE.write_text(dump(new), encoding="utf-8",
                      newline="\n")
     return new
 

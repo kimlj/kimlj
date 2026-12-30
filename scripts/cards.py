@@ -1,18 +1,20 @@
-"""The profile cards: a banner, one card per project, and the merged-upstream lanes.
+"""The project cards, and the file that draws every card into cards/.
 
-Each card is drawn four ways: light and dark, and wide (1180px, shown at the
-README column's 846) or small (480px, stacked, for phones). A project card's right
+The README is one tmux session: hero, upstream, usage, projects, stack and bye are
+its windows, and a project is a pane. Each card is drawn wide (1180px, shown at the
+README column's 846) and small (480px, stacked, for phones). A project card's right
 side shows how that system works; the records, boards and shifts are examples.
 """
 
-import datetime as dt
 from pathlib import Path
 
+import rows
+import windows
 from draw import Canvas, width, wrap
+from term import BAR, SMALL, WIDE, frame, status
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "cards"
-WIDE, SMALL = 1180, 480
 ART_W, ART_H = 440, 248
 
 
@@ -64,7 +66,7 @@ def art_board(c):
             cls = c.enter(0.5 + r * 1.35 + i * 0.13, loop, "flip")
             c.rect(x, y, size, size, 5, "void")
             c.rect(x, y, size, size, 5, fills.get(m, "tile"), cls=cls)
-            ink = "tiletext" if m == "." else ("#ffffff" if c.theme == "light" else "#111113")
+            ink = "tiletext" if m == "." else "on"
             c.text(x + size / 2, y + 25, ch, "sansb", 20, ink, "middle", cls=cls)
     minis = [
         (238, 3, [".y...", "y.g..", "..ggg", ".gggg", "ggggg"], "solved in 5", 0.9),
@@ -104,8 +106,8 @@ def art_loop(c):
         c.text(x + w / 2, top + 28, name, "sansb", 17, "text", "middle")
         c.text(x + w / 2, top + 48, sub, "sans", 14, "muted", "middle")
     # Two passes: the first review finds something, the second is clean.
-    c.traveller("M48 78H260C260 18 48 18 48 78H392", 6, "amber" if c.theme == "light" else "accent",
-                loop, (0, .04, .28, .5, .8, .86, 1), (0, 0, .235, .62, 1, 1, 1),
+    c.traveller("M48 78H260C260 18 48 18 48 78H392", 6, "accent", loop,
+                (0, .04, .28, .5, .8, .86, 1), (0, 0, .235, .62, 1, 1, 1),
                 (0, 1, 1, 1, 1, 0, 0))
     c.path("M8 190H432", "line")
     for x, label, color, at, anchor in ((8, "first pass", "amber", 2.8, "start"),
@@ -172,41 +174,54 @@ def art_shifts(c):
 
 # --- cards --------------------------------------------------------------------
 
+# Numbered like the windows in the status bar.
+SECTIONS = {1: "merged upstream", 2: "this month", 3: "what I'm building", 4: "stack"}
+
 PROJECTS = {
     "mdspro": dict(
-        name="MDS Pro", status="in production", color="cyan", art=art_ledger,
+        about="Timekeeping and billing for a US nursing company. Postgres stamps every punch, so nobody can change their own recorded time, and a fix is a new row with the approver's name on it. The nurses clock in from a Chrome extension side panel.",
+        links=[("demo", 'https://kimlj.dev/hub#mdspro')],
+        built=("TypeScript", "Fastify", "Supabase"),
+        name="MDS Pro", status="in production, client work", color="cyan", art=art_ledger,
         facts=[("15", "people use it every workday"), ("0", "time records edited in place")],
         label="MDS Pro. Used by 15 people every workday. Time records are append-only: a missed "
               "clock in becomes a request, then a new approved row, and the timesheet, payroll and "
               "client invoice are built from those rows."),
     "wordwarz": dict(
+        about="Real-time multiplayer word game, with ELO-matched bots so a lobby is never empty. One codebase for web, iOS and Android. 1,045 multiplayer matches since launch and 40 to 70 players on a given day, all by word of mouth (Sep 2026).",
+        links=[('wordwarz.io', 'https://wordwarz.io'), ('App Store', 'https://apps.apple.com/us/app/word-warz-royale/id6758613687'), ('Google Play', 'https://play.google.com/store/apps/details?id=io.wordwarz.royale')],
+        built=("React, Capacitor", "Node.js", "Socket.IO"),
         name="WordWarz.io", status="live on web, iOS, Android", color="green", art=art_board,
         facts=[("40 to 70", "people play on a given day"), ("570", "players since launch")],
         label="WordWarz.io, live on web, iOS and Android. 40 to 70 people play on a given day, 570 "
               "players since launch. A finished five-letter board beside three opponents' boards."),
     "cockpit": dict(
+        about="A local control plane for coding agents. The agent that builds never reviews its own work, and nothing is checkpointed until I approve it. I can give a live walkthrough.",
+        links=[('film, made with Claude Code', 'https://kimlj.dev/cockpit')],
+        built=("Claude Code", "Codex", "DeepSeek Harness"),
         name="Cockpit", status="not public yet", color="blue", art=art_loop,
         facts=[("2", "agents on every task"), ("1", "person who can approve it")],
         label="Cockpit, not public yet. One agent builds, tests check with no AI, a second agent "
               "reviews and sends problems back, then I approve and a checkpoint is saved."),
     "jobsift": dict(
-        name="Jobsift", status="running on a VPS", color="green", art=art_funnel,
+        about="Job pipeline that reads boards' own APIs and alert emails before it ever touches HTML. Applications are drafted by separate roles: one reads the posting and never sees me, one writes, and one checks every claim against the evidence without seeing the posting.",
+        links=[('source', 'https://github.com/kimlj/jobsift')],
+        built=("Python", "SQLite", "Telegram"),
+        name="Jobsift", status="open source, on a VPS", color="green", art=art_funnel,
         facts=[("24/7", "unattended, as a service"), ("3", "AI roles behind every draft")],
         label="Jobsift, running 24/7 on a VPS. Board APIs, alert emails and, last, HTML feed plain "
               "rules that drop misfits before any AI call. The rest are extracted, scored against "
               "my resume and sent to Telegram."),
     "shiftops": dict(
+        about="Did every shift comply with the law where that person works? The law is a table, so adding a country is adding a row. Built across n8n, Apps Script, Make, Power Automate, Zapier and Looker Studio.",
+        links=[('source', 'https://github.com/kimlj/shift-ops-console')],
+        built=("n8n", "Apps Script", "Make, Zapier"),
         name="Shift Ops Console", status="simulated data", color="violet", art=art_shifts,
         facts=[("9", "sites, one rules table"), ("6", "automation platforms")],
         label="Shift Ops Console, simulated data. The same nine-hour shift owes a 60-minute break "
               "in the Philippines, 45 in Singapore, 30 in India, 20 in the UK and none under US "
               "federal law."),
 }
-
-
-def frame(c, w, h):
-    c.body.insert(0, f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1:.0f}" rx="14" '
-                     f'fill="{c.t["bg"]}" stroke="{c.t["border"]}"/>')
 
 
 def place(c, draw, x, y):
@@ -220,133 +235,68 @@ def place(c, draw, x, y):
 def facts(c, x, y, items, small):
     """Side by side above the art on a phone, stacked in their own column otherwise."""
     for i, (value, label) in enumerate(items):
-        fx, fy = (x + i * 220, y) if small else (x, y + i * 98)
-        c.text(fx, fy, value, "serif", 42)
-        c.text(fx, fy + 23, label, "sans", 14 if small else 16, "muted")
+        fx, fy = (x + i * 220, y) if small else (x, y + i * 92)
+        c.text(fx, fy, value, "monob", 30 if small else 34, "accent")
+        c.text(fx, fy + 24, label, "sans", 14 if small else 16, "muted")
 
 
-def project(key, theme, small):
-    p, c = PROJECTS[key], Canvas(theme)
-    x = 20 if small else 32
-    c.text(x, 50 if small else 72, p["name"], "serif", 38 if small else 42)
-    y = 78 if small else 102
+def alt(key):
+    return f"{PROJECTS[key]['label']} {PROJECTS[key]['about']}"
+
+
+def slug(s):
+    return "-".join("".join(ch if ch.isalnum() else " " for ch in s.lower()).split())
+
+
+def project(key, small):
+    p, c = PROJECTS[key], Canvas()
+    x, top = (20, 42) if small else (32, 40)
+    c.text(x, top + (30 if small else 44), p["name"], "monob", 25 if small else 27)
+    y = top + (56 if small else 74)
     c.circle(x + 5, y - 5, 4.5, p["color"])
     c.text(x + 18, y, p["status"], "mono", 14 if small else 15, "muted")
     if small:
-        facts(c, x, 132, p["facts"], True)
-        place(c, p["art"], 20, 184)
-        w, h = SMALL, 184 + ART_H + 24
+        facts(c, x, top + 106, p["facts"], True)
+        place(c, p["art"], 20, top + 154)
+        w, h = SMALL, top + 154 + ART_H + 22
     else:
-        facts(c, 400, 72, p["facts"], False)
-        place(c, p["art"], WIDE - ART_W - 28, 18)
-        w, h = WIDE, 18 + ART_H + 18
-    frame(c, w, h)
-    return c.svg(w, h, p["label"])
-
-
-# EWD498, "How do we tell truths that might hurt?", 1975
-QUOTE, QUOTE_BY = "Simplicity is prerequisite for reliability.", "Edsger W. Dijkstra"
-
-
-def banner(data, theme, small):
-    c = Canvas(theme)
-    merged = len(data["merged"])
-    stats = [(f"{data['commits']:,}", "commits this past year"),
-             (str(merged), "pull requests merged upstream"),
-             ("3", "years of professional work")]
-    quote = f"\u201c{QUOTE}\u201d"
-    if small:
-        c.text(20, 62, "Kim Julongbayan", "serif", 50)
-        c.text(20, 96, quote, "sans", 19)
-        c.text(20, 122, QUOTE_BY, "mono", 14, "muted")
-        x, y, step, w, h = 20, 186, 152, SMALL, 246
-    else:
-        c.text(32, 72, "Kim Julongbayan", "serif", 56)
-        c.text(34, 106, quote, "sans", 20)
-        c.text(34, 132, QUOTE_BY, "mono", 15, "muted")
-        x, y, step, w, h = 712, 74, 152, WIDE, 156
-    for i, (value, label) in enumerate(stats):
-        c.text(x + i * step, y, value, "serif", 40, "accent")
-        for k, line in enumerate(wrap(label, "sans", 14, 128)):
-            c.text(x + i * step, y + 23 + k * 18, line, "sans", 14, "muted")
-    frame(c, w, h)
-    return c.svg(w, h, f"Kim Julongbayan. \u201c{QUOTE}\u201d {QUOTE_BY}. " + ". ".join(f"{v} {n}" for v, n in stats) + ".")
-
-
-def stars(n):
-    return f"{n // 1000:,},000+" if n >= 1000 else str(n)
-
-
-def by_repo(merged):
-    """[(repo, stars, [prs oldest first])], most-starred repo first."""
-    groups = {}
-    for pr in merged:
-        groups.setdefault(pr["repo"], []).append(pr)
-    return sorted(((r, p[0]["stars"], sorted(p, key=lambda x: (x["merged"], x["number"])))
-                   for r, p in groups.items()), key=lambda g: -g[1])
-
-
-def upstream(data, theme, small):
-    """One lane per project on a shared time axis; each merge curves into its main."""
-    c, groups = Canvas(theme), by_repo(data["merged"])
-    w = SMALL if small else WIDE
-    x0, x1 = (24, w - 24) if small else (262, w - 48)
-    days = [dt.date.fromisoformat(p["merged"]) for p in data["merged"]]
-    first = min(days).replace(day=1)
-    end = max(days) + dt.timedelta(days=21)
-    span = (end - first).days
-    colors = ["accent", "violet", "amber", "cyan", "green", "blue"]
-    lane = 104 if small else 68
-    y = 78 if small else 52
-    for n, (repo, count, prs) in enumerate(groups):
-        color = colors[n % len(colors)]
-        owner, name = repo.split("/")
-        if small:
-            c.text(x0, y - 34, name, "sansb", 18)
-            c.text(x1, y - 34, f"{stars(count)} stars", "mono", 14, "muted", "end")
-        else:
-            c.text(32, y + 2, name, "sansb", 19)
-            c.text(32, y + 22, f"{stars(count)} stars", "mono", 14, "muted")
-        c.path(f"M{x0} {y}H{x1}", "line", 2)
-        # Merges on one day share a node, with one branch each.
-        by_day, edge = {}, x0 - 1
-        for p in prs:
-            by_day.setdefault(p["merged"], []).append(p["number"])
-        for day, numbers in by_day.items():
-            at = x0 + 46 + (x1 - x0 - 60) * (dt.date.fromisoformat(day) - first).days / span
-            for k in range(len(numbers)):
-                dip, back = 12 + k * 8, 40 + k * 12
-                c.path(f"M{at - back:.0f} {y}C{at - back + 14:.0f} {y} {at - back + 6:.0f} {y + dip} "
-                       f"{at - back / 2:.0f} {y + dip}C{at - 6:.0f} {y + dip} {at - 14:.0f} {y} "
-                       f"{at:.0f} {y}", color, 2)
-            c.circle(at, y, 6, color)
-            label = " ".join(f"#{n}" for n in numbers)
-            half = width(label, "mono", 14) / 2
-            mid = min(max(at, x0 + half), x1 - half)
-            clear = mid - half > edge + 8      # else tuck it under the lane
-            c.text(mid, y - 13 if clear else y + 42, label, "mono", 14, "text", "middle")
-            edge = mid + half if clear else edge
-        y += lane
-    y -= lane - (44 if small else 36)
-    month = first
-    while month <= end:
-        x = x0 + 46 + (x1 - x0 - 60) * (month - first).days / span
-        if x < x1 - 20:
-            c.text(x, y + 14, month.strftime("%b"), "mono", 14, "muted", "middle")
-        month = (month + dt.timedelta(days=32)).replace(day=1)
-    h = y + (34 if small else 30)
-    frame(c, w, h)
-    return c.svg(w, h, "Merged pull requests by project: " + "; ".join(
-        f"{r}, {stars(s)} stars, " + ", ".join(f"#{p['number']}" for p in ps) for r, s, ps in groups))
+        c.text(x, top + 166, "built with", "monob", 14, "accent2")
+        for i, tool in enumerate(p["built"]):
+            c.text(x, top + 190 + i * 23, tool, "mono", 15, "muted")
+        facts(c, 400, top + 46, p["facts"], False)
+        place(c, p["art"], WIDE - ART_W - 28, top + 12)
+        w, h = WIDE, top + 12 + ART_H + 20
+    # What it is, in the same pane, under a rule.
+    size, lead = (17, 24) if small else (20, 29)
+    c.path(f"M{x} {h}H{w - x}", "border", 1)
+    lines = wrap(p["about"], "sans", size, w - 2 * x)
+    for i, line in enumerate(lines):
+        c.text(x, h + 34 + i * lead, line, "sans", size)
+    h += 34 + (len(lines) - 1) * lead + 24
+    if key == list(PROJECTS)[-1]:  # the panes share one window, so one bar, under the last
+        h += BAR
+        status(c, w, h, "projects", small)
+    frame(c, w, h, f"~/projects/{key}")
+    return c.svg(w, h, alt(key))
 
 
 def write_all(data):
     ASSETS.mkdir(exist_ok=True)
-    makers = {"banner": lambda t, s: banner(data, t, s),
-              "upstream": lambda t, s: upstream(data, t, s)}
-    makers |= {k: (lambda t, s, k=k: project(k, t, s)) for k in PROJECTS}
+    makers = {"hero": lambda s: windows.hero(data, s),
+              "upstream": lambda s: windows.upstream(data, s),
+              "stack": windows.stack, "bye": windows.bye, "codex": rows.codex}
+    makers |= {f"head-{slug(t)}": (lambda s, n=n, t=t: rows.heading(n, t, s))
+               for n, t in SECTIONS.items()}
+    makers |= {k: (lambda s, k=k: project(k, s)) for k in PROJECTS}
     for name, make in makers.items():
-        for theme in ("light", "dark"):
-            for small in (False, True):
-                out = ASSETS / f"{name}-{theme}{'-small' if small else ''}.svg"
-                out.write_text(make(theme, small), encoding="utf-8", newline="\n")
+        for small in (False, True):
+            save(name, small, make(small))
+    labels = [label for p in PROJECTS.values() for label, _ in p["links"]]
+    buttons = windows.buttons() | {slug(n): windows.button(n, n) for n in labels}
+    for name, svg in buttons.items():
+        (ASSETS / f"btn-{name}.svg").write_text(svg, encoding="utf-8", newline="\n")
+
+
+def save(name, small, svg):
+    out = ASSETS / f"{name}{'-small' if small else ''}.svg"
+    out.write_text(svg, encoding="utf-8", newline="\n")
