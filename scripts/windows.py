@@ -130,7 +130,7 @@ def hero(data, small):
         c.typed(gx, y, line, k * slot + .15, loop, size, fill="muted", cps=26,
                 cls=c.during(k * slot, (k + 1) * slot, loop, i == 0))
     stats = [(f"{data['commits']:,}", "commits this past year"),
-             (str(len(data["merged"])), "pull requests merged upstream"),
+             (str(len(data["merged"])), "open source pull requests merged"),
              ("3", "years of professional work")]
     sx, sy, step = (x, y + 52, 152) if small else (WIDE - 32 - 3 * 164, y - 32, 170)
     for i, (value, label) in enumerate(stats):
@@ -162,7 +162,7 @@ def upstream(data, small):
     """One lane per project on a shared time axis. Branches leave main and merge in date order."""
     loop, c, groups = 16, Canvas(hold=.62), by_repo(data["merged"])
     w = SMALL if small else WIDE
-    prompt(c, 20 if small else 32, 36 if small else 40, "git log --graph --merges", 0.2, loop, small, "~/upstream")
+    prompt(c, 20 if small else 32, 36 if small else 40, "git log --graph --merges", 0.2, loop, small, "~/open-source")
     x0, x1 = (24, w - 24) if small else (262, w - 48)
     days = [dt.date.fromisoformat(p["merged"]) for p in data["merged"]]
     first, end = min(days).replace(day=1), max(days) + dt.timedelta(days=21)
@@ -210,7 +210,7 @@ def upstream(data, small):
             c.text(x, y + 14, month.strftime("%b"), "mono", 14, "muted", "middle")
         month = (month + dt.timedelta(days=32)).replace(day=1)
     h = y + 32 + BAR
-    status(c, w, h, "upstream", small)
+    status(c, w, h, "open-source", small)
     frame(c, w, h)
     return c.svg(w, h, "Merged pull requests by project: " + "; ".join(
         f"{r}, {stars(s)} stars, " + ", ".join(f"#{p['number']}" for p in ps) for r, s, ps in groups))

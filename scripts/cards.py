@@ -175,7 +175,7 @@ def art_shifts(c):
 # --- cards --------------------------------------------------------------------
 
 # Numbered like the windows in the status bar.
-SECTIONS = {1: "merged upstream", 2: "this month", 3: "what I'm building", 4: "stack"}
+SECTIONS = {1: "open source contributions", 2: "this month", 3: "what I'm building", 4: "stack"}
 
 PROJECTS = {
     "mdspro": dict(

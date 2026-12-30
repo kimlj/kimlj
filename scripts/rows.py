@@ -109,5 +109,5 @@ def codex(small):
         c.text(x, y, line, "sans", size, "muted")
         y += lead
     h = y - lead + 24
-    frame(c, w, h, "~/upstream/codex")
+    frame(c, w, h, "~/open-source/codex")
     return c.svg(w, h, f"openai/codex, diagnosis. {CODEX}")

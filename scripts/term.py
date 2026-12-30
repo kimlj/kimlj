@@ -3,7 +3,7 @@
 from draw import width
 
 WIDE, SMALL = 1180, 480
-WINDOWS = ["home", "upstream", "usage", "projects", "stack", "bye"]
+WINDOWS = ["home", "open-source", "usage", "projects", "stack", "bye"]
 BAR = 34
 
 

@@ -6,7 +6,7 @@
 <a href="https://www.linkedin.com/in/kimjulongbayan"><img src="cards/btn-linkedin.svg" height="32" alt="LinkedIn"></a>
 </p>
 
-<h3><picture><source media="(max-width: 640px), (min-width: 768px) and (max-width: 1000px)" srcset="cards/head-merged-upstream-small.svg"><img alt="Merged upstream" src="cards/head-merged-upstream.svg" width="100%"></picture></h3>
+<h3><picture><source media="(max-width: 640px), (min-width: 768px) and (max-width: 1000px)" srcset="cards/head-open-source-contributions-small.svg"><img alt="Open source contributions" src="cards/head-open-source-contributions.svg" width="100%"></picture></h3>
 
 <p><picture><source media="(max-width: 640px), (min-width: 768px) and (max-width: 1000px)" srcset="cards/upstream-small.svg"><img alt="Timeline of my merged pull requests, one lane per project. The same list is below." src="cards/upstream.svg" width="100%"></picture></p>
 
