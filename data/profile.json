@@ -1,9 +1,9 @@
 {
-  "commits": 3457,
+  "commits": 3464,
   "merged": [
     {
       "repo": "getagentseal/codeburn",
-      "stars": 12230,
+      "stars": 12235,
       "number": 1791,
       "title": "Keep every parallel tool call of a streamed Claude message",
       "url": "https://github.com/getagentseal/codeburn/pull/1791",
@@ -11,7 +11,7 @@
     },
     {
       "repo": "recharts/recharts",
-      "stars": 28001,
+      "stars": 28002,
       "number": 7798,
       "title": "docs(XAxis): add a website example for height=\"auto\"",
       "url": "https://github.com/recharts/recharts/pull/7798",
@@ -19,7 +19,7 @@
     },
     {
       "repo": "mastra-ai/mastra",
-      "stars": 30450,
+      "stars": 30453,
       "number": 19906,
       "title": "fix(core): honor Retry-After on agent model-call retries",
       "url": "https://github.com/mastra-ai/mastra/pull/19906",
@@ -27,7 +27,7 @@
     },
     {
       "repo": "recharts/recharts",
-      "stars": 28001,
+      "stars": 28002,
       "number": 7570,
       "title": "feat(XAxis): support height=\"auto\" to size the axis to its tick labels",
       "url": "https://github.com/recharts/recharts/pull/7570",
@@ -35,7 +35,7 @@
     },
     {
       "repo": "recharts/recharts",
-      "stars": 28001,
+      "stars": 28002,
       "number": 7566,
       "title": "fix(Area): connectNulls connects across stacked points where every series is null",
       "url": "https://github.com/recharts/recharts/pull/7566",
@@ -43,7 +43,7 @@
     },
     {
       "repo": "recharts/recharts",
-      "stars": 28001,
+      "stars": 28002,
       "number": 7565,
       "title": "fix(CartesianAxis): skip renderedTicks dispatch when tick values are unchanged",
       "url": "https://github.com/recharts/recharts/pull/7565",
@@ -103,6 +103,6 @@
     [[0, 1, 6], [1, 1, 6], [2, 1, 13], [3, 1, 3], [4, 1, 5], [5, 1, 5], [6, 0, 0]],
     [[0, 1, 3], [1, 1, 2], [2, 1, 22], [3, 3, 78], [4, 1, 20], [5, 2, 63], [6, 0, 0]],
     [[0, 0, 0], [1, 2, 39], [2, 2, 41], [3, 2, 36], [4, 1, 28], [5, 0, 0], [6, 1, 8]],
-    [[0, 1, 14], [1, 1, 29], [2, 4, 128], [3, 1, 20], [4, 1, 19], [5, 1, 3]]
+    [[0, 1, 14], [1, 1, 29], [2, 4, 128], [3, 1, 20], [4, 1, 19], [5, 1, 32], [6, 0, 0]]
   ]
 }
